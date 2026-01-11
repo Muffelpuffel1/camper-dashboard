@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Camper Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+ --bg:#020617;--tile:rgba(255,255,255,.12);
+ --border:rgba(255,255,255,.35);
+ --text:#fff;--fav:#facc15;--rec:#22c55e;
+}
+body.light{
+ --bg:#e5e7eb;--tile:rgba(0,0,0,.08);
+ --border:rgba(0,0,0,.25);--text:#0f172a;
+}
+*{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);padding:14px}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:50;background:var(--bg);padding-bottom:10px}
+.header-title{text-align:center;font-size:1.2rem;font-weight:700;margin-bottom:4px}
+.header-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+button{
+ padding:6px 14px;border-radius:10px;
+ border:1px solid var(--border);
+ background:var(--tile);color:var(--text);
+ cursor:pointer;font-size:.85rem
+}
+button.active{background:var(--rec);color:#fff}
+.mini-btn{padding:4px 6px;font-size:.65rem;border-radius:8px}
+
+/* LOCATION INFO */
+.location-info{text-align:center;font-size:.7rem;opacity:.7;margin-top:4px}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+
+.tile-wrapper{position:relative}
+.tile{
+ height:120px;border-radius:18px;
+ background:var(--tile);border:1px solid var(--border);
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ color:var(--text);text-decoration:none
+}
+.tile.favorite{border:2px solid var(--fav);box-shadow:0 0 12px rgba(250,204,21,.4)}
+
+.icon-btn{
+ position:absolute;width:26px;height:26px;border-radius:50%;
+ line-height:26px;text-align:center;font-size:14px;cursor:pointer
+}
+.delete{top:6px;right:6px;background:#dc2626;color:#fff}
+.fav{top:6px;left:6px;background:var(--fav);color:#000}
+.rec{bottom:6px;left:6px;background:var(--rec);color:#fff}
+
+.badge{
+ position:absolute;top:6px;left:50%;
+ transform:translateX(-50%);
+ padding:2px 8px;border-radius:999px;
+ font-size:.6rem;font-weight:700;
+ background:var(--rec);color:#fff
+}
+
+.icon-frame{
+ width:54px;height:54px;border-radius:14px;
+ background:rgba(255,255,255,.18);
+ display:flex;align-items:center;justify-content:center;
+ margin-bottom:6px
+}
+.icon-frame img{max-width:70%;max-height:70%}
+
+/* TILE TEXT FIX */
+.tile span{
+ font-size:.75rem;
+ line-height:1.2;
+ max-height:2.4em;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ display:-webkit-box;
+ -webkit-line-clamp:2;
+ -webkit-box-orient:vertical;
+ text-align:center
+}
+
+/* SEARCH */
+.search{margin-top:16px}
+#url-input{
+ width:100%;padding:10px;
+ border-radius:14px;border:1px solid var(--border);
+ background:var(--tile);color:var(--text)
+}
+.preview{
+ display:flex;gap:10px;padding:10px;
+ border-radius:14px;cursor:pointer
+}
+.preview:hover{background:rgba(255,255,255,.15)}
+.preview img{
+ width:36px;height:36px;
+ background:#fff;border-radius:8px;padding:4px
+}
+.small{font-size:.7rem;opacity:.7}
+
+/* TIP – FIXED */
+.tip-card{
+ margin-top:10px;
+ padding:12px;
+ border-radius:18px;
+ background:var(--tile);
+ border:1px solid var(--border);
+ display:flex;
+ gap:12px;
+ align-items:flex-start
+}
+.tip-card img{width:40px;height:40px}
+.tip-text{flex:1;min-width:0}
+.tip-text strong{
+ display:block;
+ font-size:.85rem;
+ line-height:1.2;
+ max-height:2.4em;
+ overflow:hidden;
+ text-overflow:ellipsis
+}
+.tip-actions{
+ margin-left:auto;
+ display:flex;
+ flex-direction:column;
+ gap:6px
+}
+.tip-btn{
+ padding:6px 10px;
+ border-radius:10px;
+ border:1px solid var(--border);
+ cursor:pointer;
+ font-size:.75rem;
+ white-space:nowrap
+}
+.tip-btn.add{background:var(--rec);color:#fff}
+.tip-btn.remove{background:#dc2626;color:#fff}
+
+/* MINI ANIMATION – TIP APPEAR */
+@keyframes tipIn{
+ from{opacity:0;transform:translateY(8px)}
+ to{opacity:1;transform:translateY(0)}
+}
+.tip-card{
+ animation:tipIn .45s cubic-bezier(.25,.8,.25,1);
+}
+
+/* PAGINATION */
+.pagination{display:flex;justify-content:center;gap:10px;margin-top:16px}
+.page-btn{
+ width:32px;height:32px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;
+ border:1px solid var(--border);cursor:pointer
+}
+.page-btn.active{background:var(--rec);color:#fff;font-weight:700}
+
+/* LOCATION PAGE */
+#locationPage{
+ display:none;position:fixed;inset:0;
+ background:var(--bg);z-index:200;padding:16px;overflow:auto
+}
+.location-grid{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:12px;margin-top:14px
+}
+.location-tile{
+ background:var(--tile);border:1px solid var(--border);
+ border-radius:18px;padding:16px 6px;text-align:center;
+ cursor:pointer
+}
+.location-icon{font-size:1.8rem}
+.location-count{font-size:1.2rem;font-weight:700;margin-top:4px}
+.location-label{font-size:.7rem;opacity:.75}
+
+/* RADIUS */
+.radius-bar{
+ display:flex;gap:8px;justify-content:center;margin-top:10px
+}
+.radius-bar button.active{background:var(--rec);color:#fff}
+
+#poiRadiusInfo{
+ text-align:center;
+ font-size:.75rem;
+ opacity:.7;
+ margin-top:10px
+}
+
+/* POI LIST */
+#poiList{margin-top:10px}
+.poi-item{
+ padding:10px;border-radius:14px;
+ border:1px solid var(--border);
+ background:var(--tile);
+ margin-bottom:8px;font-size:.8rem
+}
+
+/* TOAST FEEDBACK */
+.toast{
+ position:fixed;
+ left:50%;
+ bottom:18px;
+ transform:translateX(-50%) translateY(10px);
+ background:rgba(34,197,94,.95);
+ color:#fff;
+ padding:10px 14px;
+ border-radius:12px;
+ font-size:.8rem;
+ opacity:0;
+ pointer-events:none;
+ transition:opacity .35s ease, transform .35s ease;
+ z-index:500;
+}
+.toast.show{
+ opacity:1;
+ transform:translateX(-50%) translateY(0);
+}
+
+
+/* STEP 1 FINAL – nur Feeds ausblenden */
+#tipArea { display: none !important; }
+
+
+/* STEP 2 – Filter Buttons */
+#favFilter.active{background:var(--fav);color:#000}
+#travelBtn.active{background:var(--rec);color:#fff}
+
+
+/* === Inspiration Tiles – angepasst an Dashboard-Grid === */
+#inspirationOverlay .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+#inspirationOverlay .card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.8rem;
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: var(--text);
+  position: relative;
+  transition: transform .15s ease, border-color .15s ease;
+}
+
+#inspirationOverlay .card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+#inspirationOverlay .card-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+#inspirationOverlay .card-domain {
+  font-size: 0.7rem;
+  color: var(--text-soft);
+}
+
+/* bereits im Grid vorhanden */
+#inspirationOverlay .card.added {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+#inspirationOverlay .card.added::after {
+  content: "✓ bereits im Dashboard";
+  position: absolute;
+  bottom: 0.4rem;
+  right: 0.5rem;
+  font-size: 0.65rem;
+  color: var(--accent);
+}
+
+
+/* === Inspiration Header Fix === */
+#inspirationOverlay .insp-header{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  margin-bottom:1rem;
+}
+#inspirationOverlay .insp-header h2{
+  font-size:1.1rem;
+  font-weight:600;
+  margin:0;
+}
+
+
+/* === Inspiration Tiles exakt wie Dashboard-Kacheln === */
+#inspirationOverlay .grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px,1fr));
+  gap:0.9rem;
+}
+
+#inspirationOverlay .card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:0.9rem;
+  box-shadow:var(--shadow);
+}
+
+#inspirationOverlay .card-name{
+  font-size:0.95rem;
+  font-weight:600;
+}
+
+#inspirationOverlay .card-domain{
+  font-size:0.75rem;
+}
+
+
+/* === Inspiration Farbangleichung an Dashboard === */
+
+/* Hintergrund exakt wie Dashboard */
+#inspirationOverlay {
+  background: var(--bg);
+}
+
+/* Kategorien-Titel wie Dashboard-Sektionen */
+#inspirationOverlay .category-title {
+  color: var(--text);
+  border-left: 4px solid var(--accent);
+  padding-left: 0.4rem;
+}
+
+/* Karten exakt wie Grid-Kacheln */
+#inspirationOverlay .card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+/* Hover wie Dashboard */
+#inspirationOverlay .card:hover {
+  border-color: var(--accent);
+}
+
+/* Sekundärtext */
+#inspirationOverlay .card-domain {
+  color: var(--text-soft);
+}
+
+/* Bereits hinzugefügt – ruhig, aber klar */
+#inspirationOverlay .card.added {
+  opacity: 0.35;
+}
+
+#inspirationOverlay .card.added::after {
+  color: var(--accent);
+}
+
+/* Zurück-Button konsistent */
+#inspirationOverlay .icon-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+#inspirationOverlay .icon-btn:hover {
+  border-color: var(--accent);
+}
+
+
+/* === Inspiration finaler Farb- & Stilabgleich zum Grid-Dashboard === */
+
+/* Hintergrund wie Dashboard (Gradient) */
+#inspirationOverlay{
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(255,255,255,0.06), transparent 40%),
+    radial-gradient(800px 400px at 80% 0%, rgba(63,185,80,0.08), transparent 45%),
+    var(--bg);
+}
+
+/* Karten mit leichtem Glow wie Grid */
+#inspirationOverlay .card{
+  border:1px solid rgba(255,255,255,0.18);
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.25));
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04),
+    0 8px 22px rgba(0,0,0,0.45);
+}
+
+/* Hover exakt wie Grid */
+#inspirationOverlay .card:hover{
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 10px 26px rgba(0,0,0,0.55);
+}
+
+/* Kategorie-Titel dezenter wie im Grid */
+#inspirationOverlay .category-title{
+  color: var(--text-soft);
+  border-left-color: var(--accent);
+}
+
+/* Zurück-Button mit Glow */
+#inspirationOverlay .icon-btn{
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.35));
+  border:1px solid rgba(255,255,255,0.2);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+}
+#inspirationOverlay .icon-btn:hover{
+  border-color: var(--accent);
+}
+
+
+/* === Inspiration Kacheln: Grau wie Dashboard-Kacheln === */
+#inspirationOverlay .card{
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.35));
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.03),
+    0 10px 28px rgba(0,0,0,0.55);
+}
+
+#inspirationOverlay .card:hover{
+  border-color: rgba(255,255,255,0.28);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.06),
+    0 14px 32px rgba(0,0,0,0.65);
+}
+
+/* Keine Akzentfarbe auf Inspirations-Kacheln */
+#inspirationOverlay .card::after{
+  color: rgba(255,255,255,0.6);
+}
+
+
+/* === Inspiration Zurück-Button – neues Design === */
+#inspirationOverlay .icon-btn{
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.35));
+  border: 1px solid rgba(255,255,255,0.35);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+#inspirationOverlay .icon-btn::after{
+  content: "zurück";
+}
+
+#inspirationOverlay .icon-btn:hover{
+  border-color: rgba(255,255,255,0.6);
+}
+
+
+/* === Inspiration Übernehmen-Button === */
+#inspirationOverlay .add-btn{
+  margin-top:0.6rem;
+  width:100%;
+  padding:0.35rem;
+  font-size:0.7rem;
+  border-radius:10px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.18);
+  color:var(--text);
+}
+
+#inspirationOverlay .add-btn:hover{
+  border-color:rgba(255,255,255,0.35);
+}
+
+#inspirationOverlay .card.added{
+  opacity:0.45;
+}
+
+#inspirationOverlay .card.added .add-btn{
+  background:transparent;
+  border-color:transparent;
+  color:var(--accent);
+}
+
+/* === Inspiration Favorit === */
+#inspirationOverlay .insp-fav-REMOVED{
+  position:absolute;
+  top:8px;
+  right:10px;
+  font-size:0.9rem;
+  cursor:pointer;
+  opacity:0.6;
+}
+
+#inspirationOverlay .insp-fav-REMOVED.active{
+  opacity:1;
+  color:var(--fav);
+}
+
+
+/* === Inspiration: ein Stern = übernommen === */
+#inspirationOverlay .insp-added{
+  position:absolute;
+  top:8px;
+  right:10px;
+  font-size:0.9rem;
+  color:rgba(255,255,255,0.35);
+}
+#inspirationOverlay .insp-added.active{
+  color:var(--fav);
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+ 
+<div class="header-title" style="display:flex;justify-content:center;align-items:center;gap:6px;">
+ 🚐 Camper Dashboard
+ <span id="modeIcon" style="cursor:pointer;font-size:1rem;" onclick="toggleMode()">🌙</span>
+</div>
+
+ <div class="location-info" id="locationInfo">Standort wird ermittelt…</div>
+ <div class="header-actions">
+  <button id="tipBtn">✨ Inspiration</button>
+  <button id="favFilter">⭐ Favoriten</button>
+  <button id="travelBtn">🚐 Empfohlen</button>
+  <button class="mini-btn" onclick="toggleLocation()">📍</button>
+  
+ </div>
+</header>
+
+<div class="grid" id="grid"></div>
+<div class="pagination" id="pagination"></div>
+
+<div class="search">
+ <input id="url-input" placeholder="Webseite oder Marke suchen…">
+ <div id="suggestions"></div>
+ <div id="tipArea"></div>
+</div>
+
+<!-- STANDORT -->
+<div id="locationPage">
+ <button class="mini-btn" onclick="toggleLocation()">← zurück</button>
+ <h2 id="locTitle">Standort</h2>
+
+ <div class="radius-bar">
+  <button onclick="setRadius(1,this)">1 km</button>
+  <button onclick="setRadius(3,this)">3 km</button>
+  <button onclick="setRadius(5,this)" class="active">5 km</button>
+  <button onclick="setRadius(10,this)">10 km</button>
+  <button onclick="setRadius(15,this)">15 km</button>
+ </div>
+
+ <div id="poiRadiusInfo">Ergebnisse im Umkreis von 5 km</div>
+
+ 
+ <div class="location-grid">
+  <div class="location-tile" onclick="showPOI('restaurant')"><div class="location-icon">🍽</div><div id="poi-restaurant" class="location-count">–</div><div class="location-label">Restaurants</div></div>
+  <div class="location-tile" onclick="showPOI('supermarket')"><div class="location-icon">🛒</div><div id="poi-supermarket" class="location-count">–</div><div class="location-label">Supermärkte</div></div>
+  <div class="location-tile" onclick="showPOI('fuel')"><div class="location-icon">⛽</div><div id="poi-fuel" class="location-count">–</div><div class="location-label">Tankstellen</div></div>
+  <div class="location-tile" onclick="showPOI('camp_site')"><div class="location-icon">🏕</div><div id="poi-camp_site" class="location-count">–</div><div class="location-label">Camping</div></div>
+  <div class="location-tile" onclick="showPOI('caravan_site')"><div class="location-icon">🚐</div><div id="poi-caravan_site" class="location-count">–</div><div class="location-label">Stellplätze</div></div>
+  <div class="location-tile" onclick="showPOI('attraction')"><div class="location-icon">👀</div><div id="poi-attraction" class="location-count">–</div><div class="location-label">Sehenswürdigkeiten</div></div>
+ </div>
+
+
+ <div id="poiList"></div>
+</div>
+
+<script>
+
+// === TIP COOLDOWN (URL-basiert, 4h) ===
+const TIP_COOLDOWN_MS = 14400000;
+const TIP_COOLDOWN_KEY = "tipCooldowns";
+
+function getTipCooldowns(){
+  return JSON.parse(localStorage.getItem(TIP_COOLDOWN_KEY) || "{}");
+}
+function setTipCooldownByUrl(url){
+  const c = getTipCooldowns();
+  c[url] = Date.now();
+  localStorage.setItem(TIP_COOLDOWN_KEY, JSON.stringify(c));
+}
+function isTipInCooldownByUrl(url){
+  const c = getTipCooldowns();
+  if(!c[url]) return false;
+  return (Date.now() - c[url]) < TIP_COOLDOWN_MS;
+}
+
+// AUTO SEARCH CONFIG
+const AUTO_RADIUS_KM = 10;
+
+
+
+function pickNextTip(){
+  const list = (TIPS || []).filter(t => t.url && !isTipInCooldownByUrl(t.url));
+  if(!list.length){
+    localStorage.removeItem(TIP_COOLDOWN_KEY);
+    return TIPS[Math.floor(Math.random()*TIPS.length)];
+  }
+  return list[Math.floor(Math.random()*list.length)];
+}
+
+function toggleMode(){
+ document.body.classList.toggle("light");
+ const icon=document.getElementById("modeIcon");
+ if(icon) icon.textContent=document.body.classList.contains("light")?"☀️":"🌙";
+}
+
+function toggleLocation(){
+ const p=document.getElementById("locationPage");
+ p.style.display=p.style.display==="block"?"none":"block";
+}
+
+function tileExistsByUrl(url){
+  try{
+    const tiles = JSON.parse(localStorage.getItem("tiles")||"[]");
+    return tiles.some(t => t.url === url);
+  }catch(e){ return false; }
+}
+
+</script>
+
+<script>
+let lat,lon,radius=10000,poiData=[];
+let locationName="";
+let currentTemp=null;
+
+function setRadius(km,btn){
+ radius=km*1000;
+ document.getElementById("poiRadiusInfo").textContent=
+  `Ergebnisse im Umkreis von ${km} km`;
+ document.querySelectorAll(".radius-bar button").forEach(b=>b.classList.remove("active"));
+ if(btn) btn.classList.add("active");
+ loadPOI();
+}
+
+function updateLocationInfo(){
+ let t = locationName || "Standort";
+ if(currentTemp!==null) t += " · " + currentTemp + "°C";
+ locationInfo.textContent = t;
+}
+
+navigator.geolocation.getCurrentPosition(pos=>{
+ lat=pos.coords.latitude;
+ lon=pos.coords.longitude;
+
+ fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+  .then(r=>r.json())
+  .then(d=>{
+   const name=d.address.city||d.address.town||d.address.village||"Standort";
+   locTitle.textContent=name;
+   locationName=name;
+   updateLocationInfo();
+  });
+
+ fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)
+  .then(r=>r.json())
+  .then(d=>{currentTemp=Math.round(d.current_weather.temperature);updateLocationInfo();},err=>{
+ locationInfo.textContent="Standort nicht verfügbar";
+});
+
+ loadPOI();
+
+  // AUTO SEARCH ON LOCATION (once, fixed 10 km)
+  if (!window.__autoSearchDone) {
+    window.__autoSearchDone = true;
+    const btn10 = Array.from(document.querySelectorAll(".radius-bar button"))
+      .find(b => b.textContent.includes("10"));
+    if (btn10) {
+      setRadius(10, btn10);
+    } else {
+      radius = AUTO_RADIUS_KM * 1000;
+      loadPOI();
+    }
+  }
+});
+
+function loadPOI(){
+ const q=`
+ [out:json][timeout:25];
+ (
+  node(around:${radius},${lat},${lon})[amenity=restaurant];
+  node(around:${radius},${lat},${lon})[amenity=fuel];
+
+  node(around:${radius},${lat},${lon})[shop~"supermarket|convenience|discount|groceries|general"];
+  way(around:${radius},${lat},${lon})[shop~"supermarket|convenience|discount|groceries|general"];
+  relation(around:${radius},${lat},${lon})[shop~"supermarket|convenience|discount|groceries|general"];
+
+  node(around:${radius},${lat},${lon})[tourism=camp_site];
+  node(around:${radius},${lat},${lon})[tourism=caravan_site];
+  node(around:${radius},${lat},${lon})[tourism=attraction];
+ );
+ out center;`;
+
+ fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:q})
+ .then(r=>r.json())
+ .then(d=>{
+  poiData=d.elements.map(e=>{
+   const plat = e.lat || (e.center && e.center.lat);
+   const plon = e.lon || (e.center && e.center.lon);
+   if(!plat || !plon) return null;
+   return {
+    ...e,
+    lat: plat,
+    lon: plon,
+    distance: dist(lat,lon,plat,plon)
+   };
+  }).filter(Boolean);
+
+  const c={restaurant:0,supermarket:0,fuel:0,camp_site:0,caravan_site:0,attraction:0};
+  poiData.forEach(e=>{ if(!e.tags) return;
+   if(e.tags.amenity==="restaurant")c.restaurant++;
+   if (
+   e.tags.shop==="supermarket" ||
+   e.tags.shop==="convenience" ||
+   e.tags.shop==="discount" ||
+   e.tags.shop==="groceries" ||
+   e.tags.shop==="general"
+  ) c.supermarket++;
+   if(e.tags.amenity==="fuel")c.fuel++;
+   if(e.tags.tourism==="camp_site")c.camp_site++;
+   if(e.tags.tourism==="caravan_site")c.caravan_site++;
+   if(e.tags.tourism==="attraction")c.attraction++;
+  });
+  for(const k in c)document.getElementById("poi-"+k).textContent=c[k];
+ });
+}
+
+
+function mapLink(lat,lon){
+ return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+}
+
+function dist(a,b,c,d){
+
+ const R=6371;
+ const dLat=(c-a)*Math.PI/180;
+ const dLon=(d-b)*Math.PI/180;
+ const x=Math.sin(dLat/2)**2+
+ Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;
+ return +(2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))).toFixed(2);
+}
+
+/* ✅ NEU – Adresse aus OSM-Tags */
+function formatAddress(tags){
+ if(!tags) return "Adresse nicht hinterlegt";
+ const street=tags["addr:street"]||"";
+ const number=tags["addr:housenumber"]||"";
+ const city=tags["addr:city"]||"";
+ const postcode=tags["addr:postcode"]||"";
+ const l1=[street,number].filter(Boolean).join(" ");
+ const l2=[postcode,city].filter(Boolean).join(" ");
+ if(!l1 && !l2) return "Adresse nicht hinterlegt";
+ return [l1,l2].filter(Boolean).join(", ");
+}
+
+function showPOI(type){
+ const limits={1000:15,3000:25,5000:40,10000:60};
+ const max=limits[radius]||40;
+
+ const list=document.getElementById("poiList");
+ list.innerHTML="";
+
+ function getShopTitle(tags){
+  if(!tags) return "Supermarkt";
+  if(tags.brand) return String(tags.brand).toUpperCase();
+  if(tags.operator) return tags.operator;
+  if(tags.name) return tags.name;
+  return "Supermarkt";
+ }
+
+ function getOpeningText(tags){
+  if(!tags || !tags.opening_hours) return "";
+  return `<div style="opacity:.7;font-size:.7rem">⏰ ${tags.opening_hours}</div>`;
+ }
+
+ poiData
+  .filter(e=>{
+   if(type==="supermarket")
+    return ["supermarket","convenience","discount","groceries","general"]
+      .includes(e.tags.shop);
+   if(type==="restaurant")return e.tags.amenity==="restaurant";
+   if(type==="fuel")return e.tags.amenity==="fuel";
+   if(type==="camp_site")return e.tags.tourism==="camp_site";
+   if(type==="caravan_site")return e.tags.tourism==="caravan_site";
+   if(type==="attraction")return e.tags.tourism==="attraction";
+  })
+  .sort((a,b)=>a.distance-b.distance)
+  .slice(0,max)
+  .forEach(e=>{
+   list.innerHTML+=`
+    <div class="poi-item">
+     <strong>${getShopTitle(e.tags)}</strong><br>
+     ${formatAddress(e.tags)}
+     ${getOpeningText(e.tags)}
+     <div style="opacity:.7;font-size:.7rem">${e.distance} km entfernt</div>
+     <a href="${mapLink(e.lat,e.lon)}" target="_blank" style="font-size:.75rem;text-decoration:none;color:inherit">
+      📍 Route
+     </a>
+    </div>`;
+  });
+}
+</script>
+
+<!-- DASHBOARD / SUCHE / TIPPS -->
+<script>
+/* unverändert aus deiner Version */
+const STORAGE="tiles";
+const PER_PAGE=window.innerWidth<700?6:9;
+let page=1;
+let filterFav=false;
+let filterRec=false;
+const DOMAIN_CANDIDATES=[".de",".com",".eu"];
+
+const FIXED=[
+ {id:"f1",name:"Promobil",url:"https://www.promobil.de",domain:"promobil.de"},
+ {id:"f2",name:"Nordlandblog",url:"https://www.nordlandblog.de",domain:"nordlandblog.de"},
+ {id:"f3",name:"Mobilvetta",url:"https://mobilvetta.it/de/",domain:"mobilvetta.it"}
+];
+
+
+let TIPS = [];
+
+const FALLBACK_TIPS = [
+ {name:"Park4Night",url:"https://www.park4night.com",domain:"park4night.com",tags:["stellplatz","reise"],priority:3},
+ {name:"Camping Wagner",url:"https://www.campingwagner.de",domain:"campingwagner.de",tags:["zubehör"],priority:2}
+];
+
+async function loadTips(){
+ try{
+  const r = await fetch("https://throbbing-violet-6535.kehreinthomas1.workers.dev");
+  if(!r.ok) throw new Error("Worker nicht erreichbar");
+  TIPS = await r.json();
+  if(!Array.isArray(TIPS) || !TIPS.length) throw new Error("Leere Tipps");
+ }catch(e){
+  console.warn("Live-Tipps nicht verfügbar, Fallback aktiv", e);
+  TIPS = FALLBACK_TIPS;
+ }
+}
+loadTips();
+
+const getTiles=()=>JSON.parse(localStorage.getItem(STORAGE)||"[]");
+const saveTiles=t=>localStorage.setItem(STORAGE,JSON.stringify(t));
+
+function render(t,fixed){
+ const w=document.createElement("div");
+ w.className="tile-wrapper";
+ if(t.recommended){const b=document.createElement("div");b.className="badge";b.textContent="🚐 Empfohlen";w.appendChild(b);}
+ if(!fixed)w.appendChild(btn("×","delete",()=>remove(t.id)));
+ w.appendChild(btn(t.favorite?"★":"☆","fav",()=>toggle(t.id,"favorite")));
+ w.appendChild(btn("🚐","rec",()=>toggle(t.id,"recommended")));
+ const a=document.createElement("a");
+ a.className="tile"+(t.favorite?" favorite":"")+(t.recommended?" recommended":"");
+ a.href=t.url;a.target="_blank";
+ a.innerHTML=`
+  <div class="icon-frame">
+   <img src="https://www.google.com/s2/favicons?domain=${t.domain}&sz=128">
+  </div><span>${t.name}</span>`;
+ w.appendChild(a);
+ return w;
+}
+
+const btn=(t,c,f)=>{
+ const b=document.createElement("div");
+ b.className="icon-btn "+c;
+ b.textContent=t;
+ b.onclick=e=>{e.stopPropagation();f()};
+ return b;
+};
+
+function load(){
+ const g=document.getElementById("grid");
+ const p=document.getElementById("pagination");
+ g.innerHTML="";p.innerHTML="";
+ let tiles=[];
+ FIXED.forEach(f=>{
+  const s=getTiles().find(t=>t.id===f.id)||{};
+  const t={...f,...s};
+  if(filterFav && !t.favorite) return;
+  if(filterRec && !t.recommended) return;
+  tiles.push({data:t,fixed:true});
+ });
+ getTiles().filter(t=>!FIXED.find(f=>f.id===t.id)).forEach(t=>{
+  if(filterFav && !t.favorite) return;
+  if(filterRec && !t.recommended) return;
+  tiles.push({data:t,fixed:false});
+ });
+ const pages=Math.ceil(tiles.length/PER_PAGE);
+ if(page>pages)page=1;
+ tiles.slice((page-1)*PER_PAGE,page*PER_PAGE)
+ .forEach(t=>g.appendChild(render(t.data,t.fixed)));
+ for(let i=1;i<=pages;i++){
+  const b=document.createElement("div");
+  b.className="page-btn"+(i===page?" active":"");
+  b.textContent=i;
+  b.onclick=()=>{page=i;load()};
+  p.appendChild(b);
+ }
+}
+
+function toggle(id,k){
+ const l=getTiles();
+ const t=l.find(x=>x.id===id);
+ t?t[k]=!t[k]:l.push({id,[k]:true});
+ saveTiles(l);load();
+}
+function remove(id){saveTiles(getTiles().filter(t=>t.id!==id));load()}
+
+document.getElementById("travelBtn").onclick=()=>{
+ travelMode=!travelMode;
+ document.getElementById("travelBtn").classList.toggle("active",travelMode);
+ page=1;load();
+};
+
+document.getElementById("tipBtn").onclick=()=>{
+ const t=TIPS[Math.floor(Math.random()*TIPS.length)];
+ const area=document.getElementById("tipArea");
+ area.innerHTML=`
+ <div class="tip-card">
+  <img src="https://www.google.com/s2/favicons?domain=${t.domain}&sz=64">
+  <div class="tip-text"><strong>${t.title || t.name}</strong><div class="small">${t.domain}</div></div>
+  <div class="tip-actions">
+   <button class="tip-btn add">Übernehmen</button>
+   <button class="tip-btn remove">✕</button>
+  </div>
+ </div>`;
+ area.querySelector(".add").onclick=()=>{
+  addFromSearch(t.name,t.url,t.domain);
+  showToast("✅ Kachel hinzugefügt");
+  area.innerHTML="";
+ };
+ area.querySelector(".remove").onclick=()=>area.innerHTML="";
+};
+
+const input=document.getElementById("url-input");
+const box=document.getElementById("suggestions");
+
+input.oninput=()=>{
+ box.innerHTML="";
+ const q=input.value.trim().toLowerCase();
+ if(!q)return;
+ DOMAIN_CANDIDATES.forEach(tld=>{
+  const d=q+tld;
+  const r=document.createElement("div");
+  r.className="preview";
+  r.innerHTML=`
+   <img src="https://www.google.com/s2/favicons?domain=${d}&sz=64">
+   <div><div>${q}</div><div class="small">${d}</div></div>`;
+  r.onclick=()=>addFromSearch(q,"https://"+d,d);
+  box.appendChild(r);
+ });
+};
+
+
+function showToast(msg){
+ const t=document.getElementById("toast");
+ if(!t) return;
+ t.textContent=msg||"✅ Kachel hinzugefügt";
+ t.classList.add("show");
+ clearTimeout(t._h);
+ t._h=setTimeout(()=>t.classList.remove("show"),1500);
+}
+
+function addFromSearch(name,url,domain){
+ const l=getTiles();
+ l.push({id:Date.now()+Math.random(),name,url,domain});
+ saveTiles(l);
+ input.value="";
+ box.innerHTML="";
+ load();
+}
+
+load();
+</script>
+
+
+<script>
+// FIX: ensure count is updated after automatic search
+(function(){
+  const orig = window.loadPOI;
+  if (typeof orig === "function") {
+    window.loadPOI = async function(){
+      const res = await orig.apply(this, arguments);
+      try{
+        if (window.pois && Array.isArray(window.pois)) {
+          const countEl = document.querySelector('[data-count]');
+          if (countEl) countEl.textContent = window.pois.length;
+        }
+      }catch(e){}
+      return res;
+    };
+  }
+})();
+</script>
+
+
+<script>
+// === STEP 2 FIX: Smart Tips (safe override) ===
+const USED_TIPS_KEY = "usedTips";
+
+function getUsedTips(){
+ return JSON.parse(localStorage.getItem(USED_TIPS_KEY) || "[]");
+}
+function markTipUsed(domain){
+ const u = getUsedTips();
+ if(!u.includes(domain)){
+  u.push(domain);
+  localStorage.setItem(USED_TIPS_KEY, JSON.stringify(u));
+ }
+}
+
+function pickSmartTip(){
+ const used = getUsedTips();
+ let candidates = (TIPS || []).filter(t => !used.includes(t.domain));
+
+ if(travelMode){
+  candidates = candidates.filter(t =>
+   (t.tags || []).some(tag => ["reise","stellplatz","camping"].includes(tag))
+  );
+ }
+
+ if(!candidates.length){
+  localStorage.removeItem(USED_TIPS_KEY);
+  candidates = TIPS.slice();
+ }
+
+ const pool = [];
+ candidates.forEach(t => {
+  const w = t.priority || 1;
+  for(let i=0;i<w;i++) pool.push(t);
+ });
+
+ return pool[Math.floor(Math.random() * pool.length)];
+}
+
+document.getElementById("tipBtn").onclick = () => {
+ if(!TIPS || !TIPS.length) return;
+
+ const t = pickSmartTip();
+ if(!t) return;
+
+ const area = document.getElementById("tipArea");
+ area.innerHTML = `
+ <div class="tip-card">
+  <img src="https://www.google.com/s2/favicons?domain=${t.domain}&sz=64">
+  <div class="tip-text"><strong>${t.title || t.name}</strong><div class="small">${t.domain}</div></div>
+  <div class="tip-actions">
+   <button class="tip-btn add">Übernehmen</button>
+   <button class="tip-btn remove">✕</button>
+  </div>
+ </div>`;
+
+ area.querySelector(".add").onclick = () => {
+  addFromSearch(t.name, t.url, t.domain);
+  markTipUsed(t.domain);
+  showToast("✅ Kachel hinzugefügt");
+  area.innerHTML = "";
+ };
+ area.querySelector(".remove").onclick = () => {
+  markTipUsed(t.domain);
+  area.innerHTML = "";
+ };
+};
+</script>
+
+
+<div id="toast" class="toast">✅ Kachel hinzugefügt</div>
+
+
+<!-- === CURATED RECOMMENDATIONS FEED (FINAL) === -->
+<script>
+(function(){
+ const BTN_TEXT = "Inspiration";
+ const PER_PAGE = 3;
+ const recs = [{"name": "Park4Night", "url": "https://www.park4night.com", "domain": "park4night.com"}, {"name": "Camping Wagner", "url": "https://www.campingwagner.de", "domain": "campingwagner.de"}, {"name": "Reimo", "url": "https://www.reimo.com", "domain": "reimo.com"}, {"name": "ADAC Camping", "url": "https://www.pincamp.de", "domain": "pincamp.de"}, {"name": "Promobil", "url": "https://www.promobil.de", "domain": "promobil.de"}];
+ let index = 0;
+
+ const tipBtn = document.getElementById("tipBtn");
+ const tipArea = document.getElementById("tipArea");
+ if(!tipBtn || !tipArea) return;
+
+ tipBtn.textContent = BTN_TEXT;
+
+ function tileExists(domain,url){
+   try {
+     const tiles = JSON.parse(localStorage.getItem("tiles")||"[]");
+     return tiles.some(t=>t.domain===domain || t.url===url);
+   } catch(e){ return false; }
+ }
+
+ tipBtn.addEventListener("click", ()=>{
+   tipArea.innerHTML = "";
+   if(index >= recs.length){
+     tipArea.innerHTML = "<div class='small'>ℹ️ Alle Empfehlungen wurden angezeigt</div>";
+     return;
+   }
+   const slice = recs.slice(index, index+PER_PAGE);
+   index += PER_PAGE;
+
+   slice.forEach(r=>{
+     const exists = tileExists(r.domain, r.url);
+     const div = document.createElement("div");
+     div.className = "tip-card";
+     div.innerHTML =
+       "<div class='tip-text'>" +
+       "<strong>"+r.name+"</strong>" +
+       "<div class='small'>"+r.domain+"</div>" +
+       "</div>" +
+       "<div class='tip-actions'>" +
+       "<button class='tip-btn add' "+(exists?"disabled":"")+">" +
+       (exists?"Bereits hinzugefügt":"➕ Als Kachel hinzufügen") +
+       "</button></div>";
+
+     div.querySelector(".add").onclick = ()=>{
+       if(exists) return;
+       if(typeof window.addFromSearch==="function"){
+         window.addFromSearch(r.name, r.url, r.domain);
+         div.querySelector(".add").textContent="Bereits hinzugefügt";
+         div.querySelector(".add").disabled=true;
+       }
+     };
+     tipArea.appendChild(div);
+   });
+ });
+})();
+</script>
+
+
+<!-- === INSPIRATION (FROM CLOUDFLARE WORKER, SAFE) === -->
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  const WORKER_URL = "https://DEIN-WORKER.workers.dev";
+  const BTN_TEXT = "Inspiration";
+  const PER_PAGE = 3;
+
+  let recs = [];
+  let index = 0;
+  let loaded = false;
+
+  const tipBtn = document.getElementById("tipBtn");
+  const tipArea = document.getElementById("tipArea");
+  if(!tipBtn || !tipArea) return;
+
+  tipBtn.textContent = BTN_TEXT;
+
+  fetch(WORKER_URL)
+    .then(r => r.json())
+    .then(data => {
+      if(Array.isArray(data)) recs = data;
+      loaded = true;
+    })
+    .catch(() => {
+      loaded = true;
+      recs = [];
+    });
+
+  function tileExists(domain, url){
+    try {
+      const tiles = JSON.parse(localStorage.getItem("tiles") || "[]");
+      return tiles.some(t => t.domain === domain || t.url === url);
+    } catch(e){ return false; }
+  }
+
+  tipBtn.addEventListener("click", function(){
+    tipArea.innerHTML = "";
+
+    if(!loaded){
+      tipArea.innerHTML = "<div class='small'>⏳ Inspiration wird geladen …</div>";
+      return;
+    }
+
+    if(index >= recs.length){
+      tipArea.innerHTML = "<div class='small'>ℹ️ Alle Empfehlungen wurden angezeigt</div>";
+      return;
+    }
+
+    const slice = recs.slice(index, index + PER_PAGE);
+    index += PER_PAGE;
+
+    slice.forEach(r => {
+      const exists = tileExists(r.domain, r.url);
+      const div = document.createElement("div");
+      div.className = "tip-card";
+      div.innerHTML =
+        "<div class='tip-text'>" +
+          "<strong>" + r.name + "</strong>" +
+          "<div class='small'>" + r.domain + "</div>" +
+        "</div>" +
+        "<div class='tip-actions'>" +
+          "<button class='tip-btn add' " + (exists ? "disabled" : "") + ">" +
+            (exists ? "Bereits hinzugefügt" : "➕ Als Kachel hinzufügen") +
+          "</button>" +
+        "</div>";
+
+      div.querySelector(".add").addEventListener("click", function(){
+        if(exists) return;
+        if(typeof window.addFromSearch === "function"){
+          window.addFromSearch(r.name, r.url, r.domain);
+          div.remove();
+        }
+      });
+
+      tipArea.appendChild(div);
+    });
+  });
+});
+</script>
+
+
+<script>
+// STEP 2 – Filter Toggle Logic (no effect on initial render)
+document.getElementById("favFilter").onclick = () => {
+  filterFav = !filterFav;
+  document.getElementById("favFilter").classList.toggle("active", filterFav);
+  page = 1;
+  load();
+};
+
+document.getElementById("travelBtn").onclick = () => {
+  filterRec = !filterRec;
+  document.getElementById("travelBtn").classList.toggle("active", filterRec);
+  page = 1;
+  load();
+};
+</script>
+
+
+<!-- Inspiration Overlay -->
+<div id="inspirationOverlay" style="
+  display:none;
+  position:fixed;
+  inset:0;
+  background:var(--bg);
+  color:var(--text);
+  z-index:9999;
+  overflow-y:auto;
+  padding:1rem;
+">
+  <div class="insp-header"><button onclick="closeInspiration()" class="icon-btn">←</button><h2></h2></div>
+  <div id="inspirationContent">
+    
+  <h1>Camping & Vanlife</h1>
+  
+
+  <!-- Stellplätze -->
+  <div class="category-title">Stellplätze</div>
+  <div class="grid">
+    <a class="card" href="https://www.park4night.com"><div class="card-name">Park4Night</div><div class="card-domain">park4night.com</div></a>
+    <a class="card" href="https://www.promobil.de/stellplatz-radar"><div class="card-name">Stellplatz-Radar</div><div class="card-domain">promobil.de</div></a>
+    <a class="card" href="https://www.campercontact.com"><div class="card-name">Campercontact</div><div class="card-domain">campercontact.com</div></a>
+    <a class="card" href="https://www.landvergnuegen.com"><div class="card-name">Landvergnügen</div><div class="card-domain">landvergnuegen.com</div></a>
+    <a class="card" href="https://www.stayfreeapp.com"><div class="card-name">StayFree</div><div class="card-domain">stayfreeapp.com</div></a>
+    <a class="card" href="https://www.vanlifelocation.com"><div class="card-name">VanlifeLocation</div><div class="card-domain">vanlifelocation.com</div></a>
+  </div>
+
+  <!-- Campingplätze -->
+  <div class="category-title">Campingplätze</div>
+  <div class="grid">
+    <a class="card" href="https://www.pincamp.de"><div class="card-name">PinCamp</div><div class="card-domain">pincamp.de</div></a>
+    <a class="card" href="https://www.camping.info"><div class="card-name">Camping.info</div><div class="card-domain">camping.info</div></a>
+    <a class="card" href="https://www.eurocampings.de"><div class="card-name">Eurocampings</div><div class="card-domain">eurocampings.de</div></a>
+    <a class="card" href="https://www.campingseeker.com"><div class="card-name">Camping Seeker</div><div class="card-domain">campingseeker.com</div></a>
+    <a class="card" href="https://coolcamping.com"><div class="card-name">Cool Camping</div><div class="card-domain">coolcamping.com</div></a>
+    <a class="card" href="https://www.pitchup.com"><div class="card-name">Pitchup</div><div class="card-domain">pitchup.com</div></a>
+    <a class="card" href="https://www.hipcamp.com"><div class="card-name">Hipcamp</div><div class="card-domain">hipcamp.com</div></a>
+  </div>
+
+  <!-- Zubehör -->
+  <div class="category-title">Zubehör & Shops</div>
+  <div class="grid">
+    <a class="card" href="https://www.reimo.com"><div class="card-name">Reimo</div><div class="card-domain">reimo.com</div></a>
+    <a class="card" href="https://www.campingwagner.de"><div class="card-name">Camping Wagner</div><div class="card-domain">campingwagner.de</div></a>
+    <a class="card" href="https://www.fritz-berger.de"><div class="card-name">Fritz Berger</div><div class="card-domain">fritz-berger.de</div></a>
+    <a class="card" href="https://www.obelink.de"><div class="card-name">Obelink</div><div class="card-domain">obelink.de</div></a>
+    <a class="card" href="https://www.campingshop-24.de"><div class="card-name">Campingshop-24</div><div class="card-domain">campingshop-24.de</div></a>
+    <a class="card" href="https://www.frankana.de"><div class="card-name">Frankana Freiko</div><div class="card-domain">frankana.de</div></a>
+    <a class="card" href="https://www.globetrotter.de"><div class="card-name">Globetrotter</div><div class="card-domain">globetrotter.de</div></a>
+    <a class="card" href="https://www.decathlon.de"><div class="card-name">Decathlon Outdoor</div><div class="card-domain">decathlon.de</div></a>
+  </div>
+
+  <!-- Routen & Karten -->
+  <div class="category-title">Routen & Karten</div>
+  <div class="grid">
+    <a class="card" href="https://www.komoot.de"><div class="card-name">Komoot</div><div class="card-domain">komoot.de</div></a>
+    <a class="card" href="https://www.outdooractive.com"><div class="card-name">Outdooractive</div><div class="card-domain">outdooractive.com</div></a>
+    <a class="card" href="https://www.abetterrouteplanner.com"><div class="card-name">ABRP</div><div class="card-domain">abetterrouteplanner.com</div></a>
+    <a class="card" href="https://kurviger.de"><div class="card-name">Kurviger</div><div class="card-domain">kurviger.de</div></a>
+    <a class="card" href="https://www.routeyou.com"><div class="card-name">RouteYou</div><div class="card-domain">routeyou.com</div></a>
+    <a class="card" href="https://www.openstreetmap.org"><div class="card-name">OpenStreetMap</div><div class="card-domain">openstreetmap.org</div></a>
+    <a class="card" href="https://maps.google.com"><div class="card-name">Google Maps</div><div class="card-domain">google.com</div></a>
+    <a class="card" href="https://wego.here.com"><div class="card-name">HERE WeGo</div><div class="card-domain">here.com</div></a>
+  </div>
+
+  <!-- Wetter & Wandern -->
+  <div class="category-title">Wetter & Wandern</div>
+  <div class="grid">
+    <a class="card" href="https://www.windy.com"><div class="card-name">Windy</div><div class="card-domain">windy.com</div></a>
+    <a class="card" href="https://www.meteoblue.com"><div class="card-name">Meteoblue</div><div class="card-domain">meteoblue.com</div></a>
+    <a class="card" href="https://www.yr.no"><div class="card-name">Yr.no</div><div class="card-domain">yr.no</div></a>
+    <a class="card" href="https://www.dwd.de"><div class="card-name">DWD Wetter</div><div class="card-domain">dwd.de</div></a>
+    <a class="card" href="https://www.alltrails.com"><div class="card-name">AllTrails</div><div class="card-domain">alltrails.com</div></a>
+    <a class="card" href="https://www.bergfex.com"><div class="card-name">Bergfex</div><div class="card-domain">bergfex.com</div></a>
+    <a class="card" href="https://www.hikr.org"><div class="card-name">Hikr</div><div class="card-domain">hikr.org</div></a>
+  </div>
+
+  <!-- Overlanding & Community -->
+  <div class="category-title">Overlanding & Community</div>
+  <div class="grid">
+    <a class="card" href="https://www.overlander.com"><div class="card-name">Overlander</div><div class="card-domain">overlander.com</div></a>
+    <a class="card" href="https://www.ioverlander.com"><div class="card-name">iOverlander</div><div class="card-domain">ioverlander.com</div></a>
+    <a class="card" href="https://expeditionportal.com"><div class="card-name">Expedition Portal</div><div class="card-domain">expeditionportal.com</div></a>
+    <a class="card" href="https://www.reddit.com/r/vandwellers"><div class="card-name">Reddit Vanlife</div><div class="card-domain">reddit.com</div></a>
+    <a class="card" href="https://www.wohnmobilforum.de"><div class="card-name">Wohnmobil Forum</div><div class="card-domain">wohnmobilforum.de</div></a>
+    <a class="card" href="https://www.motor-talk.de/forum/camping-wohnmobile-f208"><div class="card-name">Motor-Talk Camping</div><div class="card-domain">motor-talk.de</div></a>
+  </div>
+
+  <!-- Inspiration -->
+  <div class="category-title">Inspiration</div>
+  <div class="grid">
+    <a class="card" href="https://www.youtube.com/results?search_query=vanlife"><div class="card-name">YouTube Vanlife</div><div class="card-domain">youtube.com</div></a>
+    <a class="card" href="https://www.pinterest.de/search/pins/?q=camping"><div class="card-name">Pinterest Camping</div><div class="card-domain">pinterest.de</div></a>
+    <a class="card" href="https://tinyhouseblog.com"><div class="card-name">Tiny House Blog</div><div class="card-domain">tinyhouseblog.com</div></a>
+  </div>
+
+
+  </div>
+</div>
+
+
+<script>
+function openInspiration(){
+  document.getElementById("inspirationOverlay").style.display="block";
+}
+function closeInspiration(){
+  document.getElementById("inspirationOverlay").style.display="none";
+}
+
+// connect existing button
+const tipBtn = document.getElementById("tipBtn");
+if(tipBtn){
+  tipBtn.onclick = openInspiration;
+}
+
+// mark inspiration items already in grid
+function syncInspiration(){
+  const tiles = JSON.parse(localStorage.getItem("tiles")||"[]");
+  document.querySelectorAll("#inspirationContent a.card").forEach(card=>{
+    const url = card.getAttribute("href");
+    const exists = tiles.some(t=>t.url===url);
+    if(exists){
+      card.classList.add("added");
+    }
+  });
+}
+
+setTimeout(syncInspiration,500);
+</script>
+
+
+<script>
+// === Inspiration Kategorien einklappbar ===
+document.querySelectorAll('#inspirationOverlay .category-title').forEach(title => {
+  title.style.cursor = "pointer";
+  const grid = title.nextElementSibling;
+  if(!grid) return;
+
+  title.onclick = () => {
+    const collapsed = grid.style.display === "none";
+    grid.style.display = collapsed ? "grid" : "none";
+    title.style.opacity = collapsed ? "1" : "0.6";
+  };
+});
+</script>
+
+<script>
+// === Inspiration: In mein Dashboard übernehmen ===
+
+function tileExists(url){
+  const tiles = JSON.parse(localStorage.getItem("tiles") || "[]");
+  return tiles.some(t => t.url === url);
+}
+
+function markAdded(card){
+  const star = card.querySelector('.insp-added');
+  if(star) star.classList.add('active');
+  card.classList.add("added");
+  let btn = card.querySelector(".add-btn");
+  if(btn){
+    btn.textContent = "✓ übernommen";
+    btn.disabled = true;
+  }
+}
+
+// Inject buttons into cards
+document.querySelectorAll('#inspirationOverlay .card').forEach(card => {
+  const url = card.getAttribute("href");
+  if(!url) return;
+
+  const btn = document.createElement("button");
+  btn.className = "add-btn";
+  btn.textContent = "In mein Dashboard";
+  btn.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if(tileExists(url)) return;
+
+    // reuse existing add logic
+    const name = card.querySelector(".card-name")?.textContent || url;
+      const domain = (() => { try { return new URL(url).hostname; } catch(e){ return ""; } })();
+      addFromSearch(name, url, domain);
+    markAdded(card);
+  };
+
+  card.appendChild(btn);
+
+  if(tileExists(url)){
+    markAdded(card);
+  }
+});
+</script>
+
+<script>
+// === Inspiration eigene Favoriten ===
+const inspFavKey = "inspirationFavs";
+let inspFavs = JSON.parse(localStorage.getItem(inspFavKey) || "[]");
+
+document.querySelectorAll('#inspirationOverlay .card').forEach(card => {
+  const url = card.getAttribute("href");
+  if(!url) return;
+
+  const star = document.createElement("div");
+  star.className = "insp-fav-REMOVED";
+  star.textContent = "★";
+
+  if(inspFavs.includes(url)) star.classList.add("active");
+
+  star.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if(inspFavs.includes(url)){
+      inspFavs = inspFavs.filter(u => u !== url);
+      star.classList.remove("active");
+    } else {
+      inspFavs.push(url);
+      star.classList.add("active");
+    }
+    localStorage.setItem(inspFavKey, JSON.stringify(inspFavs));
+  };
+
+  card.appendChild(star);
+});
+</script>
+
+
+<script>
+// === Minimal Fix: ein Stern + Übernehmen-Button ===
+document.querySelectorAll('#inspirationOverlay .card').forEach(card=>{
+  const url = card.getAttribute("href");
+  if(!url) return;
+
+  // Stern
+  let star = card.querySelector(".insp-added");
+  if(!star){
+    star = document.createElement("div");
+    star.className = "insp-added";
+    star.textContent = "★";
+    card.appendChild(star);
+  }
+
+  // Button
+  let btn = card.querySelector(".add-btn");
+  if(btn){
+    btn.style.display = tileExists(url) ? "none" : "block";
+  }
+
+  if(tileExists(url)){
+    star.classList.add("active");
+  }
+});
+</script>
+
+</body>
+</html>
